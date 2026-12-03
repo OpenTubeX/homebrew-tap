@@ -1,98 +1,74 @@
 # OpenTubeX Homebrew tap
 
-This repository distributes [OpenTubeX](https://github.com/OpenTubeX/OpenTubeX)
-through [Homebrew](https://brew.sh/) on macOS 13 and later. It supports Apple
-Silicon and Intel Macs and installs the app into Applications.
+OpenTubeX for macOS 13 or newer on Apple Silicon and Intel, installed with
+[Homebrew](https://brew.sh). The casks install the official release into
+Applications.
 
-## Install OpenTubeX
-
-With Homebrew installed, run:
+## Install
 
 ```sh
 brew install --cask opentubex/tap/opentubex
 ```
 
-Homebrew adds the tap and selects the package for your Mac automatically.
-Open OpenTubeX from Applications after installation.
+Homebrew adds the tap and picks the build for your Mac. OpenTubeX is ad-hoc
+signed but not notarized, so if macOS blocks the first launch, allow it in
+**System Settings → Privacy & Security**.
 
-OpenTubeX is ad-hoc signed and is not notarized by Apple. If macOS blocks the
-first launch, allow OpenTubeX in **System Settings → Privacy & Security**.
-
-## Update OpenTubeX
+To update OpenTubeX:
 
 ```sh
 brew update
 brew upgrade --cask opentubex
 ```
 
-The `opentubex` cask tracks stable OpenTubeX releases, whose version tags
-currently end in `-beta`.
+To remove it, run `brew uninstall --cask opentubex` and then
+`brew untap opentubex/tap`. Your settings and data stay unless you add `--zap`
+to the uninstall command.
 
-## Nightly builds
+## Channels
 
-The `opentubex@nightly` cask installs the daily development builds:
+| Cask                | Contents                                                 |
+| ------------------- | -------------------------------------------------------- |
+| `opentubex`         | The latest release                                       |
+| `opentubex@nightly` | The latest nightly, or the latest release if it is newer |
 
-```sh
-brew install --cask opentubex/tap/opentubex@nightly
-```
+Both casks install `OpenTubeX.app` and use the same data, so install only one.
+To switch, uninstall one and install the other. Zapping either cask deletes the
+shared data.
 
-Nightly builds are meant for testing and may be unstable. The cask also
-receives each stable release and then the nightlies that follow it.
+## Publishing
 
-Both casks install `OpenTubeX.app` and share its settings and user data, so
-only one can be installed at a time. To switch, uninstall one cask and install
-the other.
+When a release or nightly in
+[OpenTubeX/OpenTubeX](https://github.com/OpenTubeX/OpenTubeX) has uploaded its
+packages, it sends this repository an `opentubex-release` or `opentubex-nightly`
+dispatch with the tag. The **Update casks** workflow then:
 
-## Uninstall OpenTubeX
+1. checks the release's macOS ZIPs against their SHA-256 digests;
+2. updates the version and checksums in `Casks/opentubex.rb` for releases and in
+   `Casks/opentubex@nightly.rb` for releases and nightlies. The nightly cask
+   never moves to an older version;
+3. runs `brew style`, installs each changed cask, and checks the app's code
+   integrity and Electron runtime on Apple Silicon and Intel;
+4. commits the tested casks to `main` in one GitHub-signed commit, unless `main`
+   changed in the meantime.
 
-```sh
-brew uninstall --cask opentubex  # or opentubex@nightly
-brew untap opentubex/tap
-```
-
-Uninstalling leaves your OpenTubeX settings and user data intact. To remove
-them as well, add `--zap` to the uninstall command. Both casks share this
-data, so zapping either one removes it.
-
-## How publishing works
-
-After an OpenTubeX stable or nightly release finishes uploading its assets,
-the application repository sends an `opentubex-release` or
-`opentubex-nightly` repository dispatch containing the release tag. The
-**Update casks** workflow then:
-
-1. reads that release and validates its macOS ZIP assets and SHA-256 digests;
-2. updates the version and architecture-specific checksums in
-   `Casks/opentubex.rb` for stable releases and in `Casks/opentubex@nightly.rb`
-   for both stable and nightly releases. The nightly cask keeps its version
-   when the release is older than the build it already offers;
-3. checks Homebrew style, installs each changed candidate cask, and verifies
-   app integrity and the Electron runtime on Apple Silicon and Intel runners;
-4. publishes the tested casks in one GitHub-signed commit, provided the branch
-   has not changed since they were tested.
-
-The workflow reuses the official release packages without rebuilding the app.
-It can also be run manually. Without a tag, it picks up the latest stable
-release:
+You can also run the workflow manually. Without a `releaseTag` it uses the
+latest release:
 
 ```sh
-gh workflow run update.yml --repo OpenTubeX/homebrew-tap --ref main
-gh workflow run update.yml --repo OpenTubeX/homebrew-tap --ref main \
-  -f releaseTag=v0.37.3-nightly-2677
+gh workflow run update.yml --repo OpenTubeX/homebrew-tap -f releaseTag=v0.37.3-nightly-2677
 ```
 
 ## Maintainer setup
 
-Enable GitHub Actions for this repository. The update workflow uses its
-built-in `GITHUB_TOKEN` with `contents: write` permission to publish cask
-changes; no additional secret is needed in the tap repository.
+- The workflows only use the automatic `GITHUB_TOKEN` and need no other secrets.
+- The `PUSH_TOKEN` secret in OpenTubeX/OpenTubeX needs write access to this
+  repository to send the dispatches.
 
-The OpenTubeX application repository uses its existing `PUSH_TOKEN` secret
-to send the repository dispatches. That token needs Contents write access to
-`OpenTubeX/homebrew-tap`.
+## Tests
 
-The **Test cask** workflow checks both casks on Apple Silicon and Intel Macs,
-including installation and removal. Run the updater tests locally with:
+The **Test cask** workflow installs and removes both casks on Apple Silicon and
+Intel on every push and pull request. To run the updater tests:
 
 ```sh
 python3 -m unittest discover -s tests
