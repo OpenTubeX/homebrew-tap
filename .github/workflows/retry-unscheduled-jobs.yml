@@ -39,11 +39,16 @@ jobs:
 
         # A job that never got a runner has runner_id 0. Its "not acquired by
         # Runner" annotation is not reliably visible to this token.
-        runner_ids="$(
-          gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .runner_id // 0'
-        )"
+        jobs="$(gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100")"
+        runner_ids="$(jq --raw-output '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .runner_id // 0' <<< "$jobs")"
         [[ -n "$runner_ids" ]] || exit 0
+
+        # The casks can publish without an arm64 test. Rerunning that test would
+        # publish them again, which fails because they changed since they were tested.
+        if jq --exit-status '.jobs[] | select(.name == "publish" and .conclusion == "success")' <<< "$jobs" >/dev/null; then
+          echo "The casks were published; not retrying."
+          exit 0
+        fi
 
         if grep --quiet --invert-match --line-regexp 0 <<< "$runner_ids"; then
           echo "A job failed after acquiring a runner; not retrying."

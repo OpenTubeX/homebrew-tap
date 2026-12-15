@@ -77,10 +77,35 @@ jobs:
 
   publish:
     needs: [prepare, test]
+    # Hosted macOS arm64 runners are often unavailable for hours. Publish when
+    # the Intel tests passed and each arm64 test passed or never got a runner.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.casks != '[]' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
+      - name: Check the cask tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A job that never got a runner has runner_id 0.
+          tests="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name | startswith("test (")) | [.name, .conclusion, (.runner_id // 0), (.labels | join(","))] | @tsv')"
+          [[ -n "$tests" ]] || { echo "::error::The cask tests did not run." >&2; exit 1; }
+          failed=0
+          while IFS=$'\t' read -r name conclusion runner_id labels; do
+            if [[ "$conclusion" == success ]]; then
+              continue
+            elif [[ "$runner_id" == 0 && "$labels" != *intel* ]]; then
+              echo "::warning::${name} did not get an arm64 runner, so this cask is published without its arm64 test."
+            else
+              echo "::error::${name} ended with ${conclusion}."
+              failed=1
+            fi
+          done <<< "$tests"
+          exit "$failed"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: casks
