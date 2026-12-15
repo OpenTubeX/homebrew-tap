@@ -1,9 +1,9 @@
 cask "opentubex" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.38.6-beta"
-  sha256 arm:   "b3aaa653295003223625ad23e78a61821ce17b642869c4d75098833e80a23582",
-         intel: "8a57638833777825d3a0405f0768643f8e6f1e467937007e93a52d03f3bd8f45"
+  version "0.38.7-beta"
+  sha256 arm:   "0dfa2bf25e5843e45690818897fa36011fe5c44d3f4b434435b000f5ec637dbf",
+         intel: "bea9031d2f3f56fd90c66e5c21bc889400005e5eb58043cf7ca84a395447e22a"
 
   url "https://github.com/OpenTubeX/OpenTubeX/releases/download/v#{version}/opentubex-#{version}-mac-#{arch}.zip"
   name "OpenTubeX"
