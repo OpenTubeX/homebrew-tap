@@ -1,9 +1,9 @@
 cask "opentubex@nightly" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.38.7-beta"
-  sha256 arm:   "0dfa2bf25e5843e45690818897fa36011fe5c44d3f4b434435b000f5ec637dbf",
-         intel: "bea9031d2f3f56fd90c66e5c21bc889400005e5eb58043cf7ca84a395447e22a"
+  version "0.38.7-nightly-4279"
+  sha256 arm:   "38e43a9c4f07054a4d1e7ea45c927878cd6ae6abfb3baaaf1ed743d57f3b4614",
+         intel: "fd44d816755428eb3868414334e16e3e50ba500244704fa632959ccad8f4b5b5"
 
   url "https://github.com/OpenTubeX/OpenTubeX/releases/download/v#{version}/opentubex-#{version}-mac-#{arch}.zip"
   name "OpenTubeX Nightly"
