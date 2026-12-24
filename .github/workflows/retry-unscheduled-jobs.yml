@@ -38,9 +38,10 @@ jobs:
         set -euo pipefail
 
         # A job that never got a runner has runner_id 0. Its "not acquired by
-        # Runner" annotation is not reliably visible to this token.
+        # Runner" annotation is not reliably visible to this token. The publish
+        # job gets a runner but fails when an Intel test did not, so skip it.
         jobs="$(gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100")"
-        runner_ids="$(jq --raw-output '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .runner_id // 0' <<< "$jobs")"
+        runner_ids="$(jq --raw-output '.jobs[] | select(.name != "publish" and (.conclusion == "failure" or .conclusion == "cancelled")) | .runner_id // 0' <<< "$jobs")"
         [[ -n "$runner_ids" ]] || exit 0
 
         # The casks can publish without an arm64 test. Rerunning that test would
